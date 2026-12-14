@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3e9">
+  <title>Reto del Tío Beto</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="game">
+    <header class="heading">
+      <p class="eyebrow">Un pequeño juego de observación</p>
+      <h1>Reto del Tío Beto<span>.</span></h1>
+      <p class="intro">Mira con atención, confía en tu intuición y elige una respuesta.</p>
+    </header>
+
+    <section class="card" aria-labelledby="question">
+      <div class="card-top">
+        <span class="badge">El reto de hoy</span>
+        <label class="player">Tu nombre
+          <input id="player-name" type="text" maxlength="80" autocomplete="given-name" placeholder="Escribe tu nombre">
+        </label>
+      </div>
+
+      <div class="image-frame">
+        <svg class="placeholder-image" viewBox="0 0 640 300" role="img" aria-labelledby="image-title">
+          <title id="image-title">Imagen de ejemplo para el reto</title>
+          <circle cx="320" cy="145" r="95" fill="#e1eadb"/>
+          <circle cx="320" cy="145" r="67" fill="#c6d8c0"/>
+          <path d="M259 182l39-48 24 27 17-20 43 41z" fill="#7f9e7b"/>
+          <circle cx="343" cy="121" r="11" fill="#f8f4e8"/>
+          <path d="M225 74l4-12 4 12 12 4-12 4-4 12-4-12-12-4zM411 185l3-9 3 9 9 3-9 3-3 9-3-9-9-3z" fill="#a5bba0"/>
+        </svg>
+        <span class="image-caption">Imagen de ejemplo</span>
+      </div>
+
+      <div class="question-heading">
+        <div>
+          <p class="eyebrow">Pon a prueba tu intuición</p>
+          <h2 id="question"></h2>
+        </div>
+        <span class="question-count" id="question-count"></span>
+      </div>
+      <div class="answers" id="answers" role="group" aria-labelledby="question"></div>
+      <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <p class="footer">Hecho para curiosos <span aria-hidden="true">✦</span> Un reto a la vez</p>
+  </main>
+</body>
+</html>
