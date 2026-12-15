@@ -11,13 +11,18 @@ La música comienza con una canción aleatoria y recorre las cuatro en bucle; pu
 silenciarse con el botón de música. Algunos navegadores requieren una interacción
 antes de reproducirla.
 El botón «Reiniciar partida» conserva la dificultad y reinicia preguntas, vidas y cartas.
+Cada final muestra su propio mensaje e imagen; en el true-ending, el cofre abre
+un video ampliado. La música se pausa mientras el video está abierto.
 
 La partida comienza con una mano aleatoria de un mazo de 11 cartas. Se puede usar
-una carta por pregunta, antes de responder, y la mano no se repone.
+una carta por pregunta, antes de responder, salvo las cartas que permiten jugar otra.
+La mano solo se repone mediante efectos de cartas y nunca supera el límite de la dificultad.
 El mazo y la mano se reinician con la partida.
+El mazo, las preguntas y sus opciones se barajan con Fisher-Yates y
+`crypto.getRandomValues`, sin sesgo al seleccionar los índices. Recargar conserva
+el orden de la partida guardada; reiniciar genera un nuevo barajeo.
 Haz clic en el mazo o los descartes para consultar sus cartas. Usa clic derecho
-sobre una carta para ampliarla; también puedes usar «Ver» en la mano o pulsar
-una carta en los visores.
+sobre una carta para ampliarla; también puedes pulsar una carta en los visores.
 
 | Dificultad | Vidas | Preguntas | Cartas en mano |
 | --- | ---: | ---: | ---: |

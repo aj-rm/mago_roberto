@@ -21,6 +21,13 @@ const gameContent = document.querySelector("#game-content");
 const summary = document.querySelector("#summary");
 const summaryTitle = document.querySelector("#summary-title");
 const summaryResults = document.querySelector("#summary-results");
+const endingMessage = document.querySelector("#ending-message");
+const endingImage = document.querySelector("#ending-image");
+const endingChest = document.querySelector("#ending-chest");
+const endingVideoModal = document.querySelector("#ending-video-modal");
+const endingVideo = document.querySelector("#ending-video");
+const endingVideoStatus = document.querySelector("#ending-video-status");
+let resumeMusicAfterVideo = false;
 const restartButton = document.querySelector("#restart-button");
 const deckPile = document.querySelector("#deck-pile");
 const deckCount = document.querySelector("#deck-count");
@@ -29,6 +36,19 @@ const discardCount = document.querySelector("#discard-count");
 const discardImage = document.querySelector("#discard-image");
 const handElement = document.querySelector("#hand");
 const handCards = document.querySelector("#hand-cards");
+const collapseHand = document.querySelector("#collapse-hand");
+const expandHand = document.querySelector("#expand-hand");
+
+function setHandCollapsed(collapsed) {
+  handElement.classList.toggle("collapsed", collapsed);
+  document.querySelector("#hand-content").hidden = collapsed;
+  collapseHand.hidden = collapsed;
+  expandHand.hidden = !collapsed;
+  (collapsed ? expandHand : collapseHand).focus();
+}
+
+collapseHand.addEventListener("click", () => setHandCollapsed(true));
+expandHand.addEventListener("click", () => setHandCollapsed(false));
 const deckButton = document.querySelector("#deck-button");
 const discardButton = document.querySelector("#discard-button");
 const collectionModal = document.querySelector("#collection-modal");
@@ -70,7 +90,8 @@ const cardDefinitions = [
   { id: "card-8", name: "Carta 8", image: "assets/front_1.png" },
   { id: "card-9", name: "Carta 9", image: "assets/front_1.png" },
   { id: "card-10", name: "Carta 10", image: "assets/front_1.png" },
-  { id: "card-11", name: "Carta 11", image: "assets/front_1.png" }
+  { id: "card-11", name: "Carta 11", image: "assets/front_1.png" },
+  { id: "card-12", name: "Carta 12", image: "assets/front_1.png", generatedOnly: true }
 ];
 const cardsById = new Map(cardDefinitions.map((card) => [card.id, card]));
 
@@ -93,7 +114,7 @@ function loadProgress() {
       cards: saved?.version === 2 ? saved.cards : null,
       currentQuestionIndex: saved?.version === 2 && Number.isInteger(saved.currentQuestionIndex)
         ? saved.currentQuestionIndex : 0,
-      status: saved?.version === 2 && ["playing", "lost", "completed"].includes(saved.status)
+      status: saved?.version === 2 && ["playing", "lost", "completed", "true-ending"].includes(saved.status)
         ? saved.status : "playing"
     };
   } catch (error) {
@@ -128,8 +149,15 @@ function saveProgress() {
 
 function shuffle(items) {
   const shuffled = [...items];
+  const randomValue = new Uint32Array(1);
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
+    const range = index + 1;
+    const limit = 2 ** 32 - (2 ** 32 % range);
+    // Reject the incomplete range so every index has the same probability.
+    do {
+      crypto.getRandomValues(randomValue);
+    } while (randomValue[0] >= limit);
+    const randomIndex = randomValue[0] % range;
     [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
   }
   return shuffled;
@@ -142,12 +170,17 @@ function formatAnswer(answer) {
 }
 
 function dealCards() {
-  const shuffled = shuffle(cardDefinitions.map((card) => card.id));
+  const shuffled = shuffle(cardDefinitions.filter((card) => !card.generatedOnly).map((card) => card.id));
   const handLimit = difficultySettings[progress.difficulty].handLimit;
   return {
     hand: shuffled.slice(0, handLimit),
     deck: shuffled.slice(handLimit),
     discarded: [],
+    cloned: [],
+    gainedLives: 0,
+    lostLives: 0,
+    generatedTwelfths: 0,
+    twelfthCharges: [],
     usedOnQuestion: null
   };
 }
@@ -155,10 +188,27 @@ function dealCards() {
 function validCards(cards) {
   if (!cards || !Array.isArray(cards.hand) || !Array.isArray(cards.deck) || !Array.isArray(cards.discarded)) return false;
   const allCards = [...cards.hand, ...cards.deck, ...cards.discarded];
-  return allCards.length === cardDefinitions.length &&
-    new Set(allCards).size === cardDefinitions.length &&
+  const cloned = cards.cloned === undefined ? [] : cards.cloned;
+  const gainedLives = cards.gainedLives === undefined ? 0 : cards.gainedLives;
+  const lostLives = cards.lostLives === undefined ? 0 : cards.lostLives;
+  const generated = cards.generatedTwelfths === undefined ? 0 : cards.generatedTwelfths;
+  const charges = cards.twelfthCharges === undefined ? [] : cards.twelfthCharges;
+  return Array.isArray(cloned) && cloned.every((id) => cardsById.has(id) && !cardsById.get(id).generatedOnly) &&
+    Number.isInteger(generated) && generated >= 0 &&
+    Array.isArray(charges) && charges.length === cards.hand.filter((id) => id === "card-12").length &&
+    charges.every((charge) => Number.isInteger(charge) && charge >= 0 &&
+      charge <= difficultySettings[progress.difficulty].handLimit) &&
+    Number.isInteger(gainedLives) && gainedLives >= 0 &&
+    Number.isInteger(lostLives) && lostLives >= 0 &&
+    allCards.length === cardDefinitions.filter((card) => !card.generatedOnly).length + cloned.length + generated &&
     allCards.every((id) => cardsById.has(id)) &&
-    cards.hand.length + cards.discarded.length === difficultySettings[progress.difficulty].handLimit &&
+    cardDefinitions.every((card) =>
+      allCards.filter((id) => id === card.id).length ===
+        (card.generatedOnly ? generated : 1 + cloned.filter((id) => id === card.id).length)
+    ) &&
+    new Set(cards.deck).size === cards.deck.length &&
+    !cards.deck.includes("card-12") &&
+    cards.hand.length <= difficultySettings[progress.difficulty].handLimit &&
     (cards.usedOnQuestion === null ||
       (Number.isInteger(cards.usedOnQuestion) && cards.usedOnQuestion >= 0 &&
         cards.usedOnQuestion <= currentQuestionIndex && cards.discarded.length > 0));
@@ -195,7 +245,7 @@ function restoreQuestions() {
     savedQuestions.every((saved) => {
       const entry = entriesById.get(saved.id);
       return entry && entry.answer === saved.answer && Array.isArray(saved.options) &&
-        (saved.options.length === 2 || saved.options.length === 4) &&
+        [1, 2, 3, 4].includes(saved.options.length) &&
         saved.options.includes(entry.answer) &&
         (saved.selected === null || saved.options.includes(saved.selected));
     });
@@ -217,6 +267,11 @@ function restoreQuestions() {
       progress.cards = dealCards();
       saveProgress();
     }
+    if (progress.cards.cloned === undefined) progress.cards.cloned = [];
+    if (progress.cards.gainedLives === undefined) progress.cards.gainedLives = 0;
+    if (progress.cards.lostLives === undefined) progress.cards.lostLives = 0;
+    if (progress.cards.generatedTwelfths === undefined) progress.cards.generatedTwelfths = 0;
+    if (progress.cards.twelfthCharges === undefined) progress.cards.twelfthCharges = [];
   }
 }
 
@@ -225,14 +280,14 @@ function getResults() {
   const correct = answered.filter((question) => question.selected === question.answer).length;
   const lostLives = answered.filter((question) =>
     question.selected !== question.answer && !question.protected
-  ).length;
+  ).length + (progress.cards ? progress.cards.lostLives : 0);
   return { answered: answered.length, correct, incorrect: answered.length - correct, lostLives };
 }
 
 function renderLives() {
   livesElement.replaceChildren();
   if (progress.difficulty === null) return;
-  const maximum = difficultySettings[progress.difficulty].lives;
+  const maximum = difficultySettings[progress.difficulty].lives + progress.cards.gainedLives;
   const remaining = Math.max(0, maximum - getResults().lostLives);
   livesElement.setAttribute("aria-label", `${remaining} de ${maximum} vidas restantes`);
   for (let index = 0; index < maximum; index += 1) {
@@ -269,7 +324,8 @@ function replaceCurrentQuestion() {
   updatedQuestions[currentQuestionIndex] = {
     ...entry,
     options: shuffle([entry.answer, ...shuffle(alternatives).slice(0, 3)]),
-    selected: null
+    selected: null,
+    revealAnswer: questions[currentQuestionIndex].revealAnswer === true
   };
   previousAnswers.add(entry.answer);
 
@@ -301,39 +357,158 @@ function replaceCurrentQuestion() {
   return true;
 }
 
-function useCard(id) {
+function removeWrongOptions(question, count) {
+  const wrongOptions = shuffle(question.options.filter((option) => option !== question.answer));
+  const removed = new Set(wrongOptions.slice(0, count));
+  question.options = question.options.filter((option) => !removed.has(option));
+}
+
+function protectLife() {
+  const cards = progress.cards;
+  const index = cards.hand.indexOf("card-1");
+  if (index === -1) return false;
+  cards.hand.splice(index, 1);
+  cards.discarded.push("card-1");
+  return true;
+}
+
+function generateTwelfth() {
+  progress.cards.hand.push("card-12");
+  progress.cards.twelfthCharges.push(0);
+  progress.cards.generatedTwelfths += 1;
+}
+
+function advanceQuestion() {
+  const cards = progress.cards;
+  const maximum = difficultySettings[progress.difficulty].handLimit;
+  cards.twelfthCharges = cards.twelfthCharges.map((charge) => Math.min(maximum, charge + 1));
+  currentQuestionIndex += 1;
+  progress.currentQuestionIndex = currentQuestionIndex;
+}
+
+function useCard(id, cloneId, handIndex) {
   const cards = progress.cards;
   const question = questions[currentQuestionIndex];
+  const index = handIndex === undefined ? cards.hand.indexOf(id) : handIndex;
+  const twelfthIndex = cards.hand.slice(0, index).filter((cardId) => cardId === "card-12").length;
+  let result = null;
   if (id === "card-1" || progress.status !== "playing" || question.selected !== null ||
-      cards.usedOnQuestion === currentQuestionIndex || !cards.hand.includes(id)) return;
+      cards.usedOnQuestion === currentQuestionIndex || index < 0 || cards.hand[index] !== id ||
+      (id === "card-12" && cards.twelfthCharges[twelfthIndex] === 0)) return;
+
+  if (id === "card-7") {
+    if (cloneId === undefined) {
+      showCardCollection("clone");
+      return;
+    }
+    if (!cardsById.has(cloneId) || ["card-11", "card-12"].includes(cloneId) ||
+        cards.hand.includes(cloneId)) return;
+  }
 
   if (id === "card-2") {
-    if (currentQuestionIndex < Math.ceil((questions.length - 1) / 2)) {
+    // if (currentQuestionIndex < Math.ceil((questions.length - 1) / 2)) {
+    if (currentQuestionIndex < questions.length - 1) {
       question.selected = question.answer;
     } else if (!replaceCurrentQuestion()) {
       return;
     }
   } else if (id === "card-3") {
-    const wrongOptions = shuffle(question.options.filter((option) => option !== question.answer));
-    const removed = new Set(wrongOptions.slice(0, 2));
-    question.options = question.options.filter((option) => !removed.has(option));
+    removeWrongOptions(question, 2);
   } else if (id === "card-4") {
     question.unpixelated = true;
   }
 
-  cards.hand.splice(cards.hand.indexOf(id), 1);
+  const isFirstCard = cards.discarded.length === 0;
+  const charge = id === "card-12" ? cards.twelfthCharges.splice(twelfthIndex, 1)[0] : 0;
+  cards.hand.splice(index, 1);
   cards.discarded.push(id);
   cards.usedOnQuestion = currentQuestionIndex;
+  if (id === "card-5") {
+    const drawCount = Math.min(2, difficultySettings[progress.difficulty].handLimit - cards.hand.length);
+    cards.hand.push(...cards.deck.splice(0, drawCount));
+    cards.usedOnQuestion = null;
+  } else if (id === "card-6") {
+    if (cards.hand.length > 0) cards.gainedLives += 1;
+    const discarded = cards.hand.splice(0);
+    cards.discarded.push(...discarded);
+    cards.twelfthCharges = [];
+    discarded.filter((cardId) => cardId === "card-10").forEach(() => generateTwelfth());
+  } else if (id === "card-7") {
+    cards.hand.push(cloneId);
+    cards.cloned.push(cloneId);
+    cards.usedOnQuestion = null;
+  } else if (id === "card-8") {
+    const roll = Math.random();
+    const previousOptionCount = question.options.length;
+    result = { emoji: "😴", message: "No hizo nada." };
+    if (roll < 0.05) {
+      if (protectLife()) {
+        result = { emoji: "🫠", message: "La carta 1 evitó que perdieras una vida." };
+      } else {
+        cards.lostLives += 1;
+        result = { emoji: "😂", message: "Perdiste una vida." };
+      }
+    } else if (roll < 0.10) {
+      cards.gainedLives += 1;
+      result = { emoji: "😍", message: "Ganaste una vida." };
+    } else if (roll < 0.20) {
+      removeWrongOptions(question, 3);
+    } else if (roll < 0.40) {
+      removeWrongOptions(question, 2);
+    } else if (roll >= 0.60) {
+      removeWrongOptions(question, 1);
+    }
+    const removed = previousOptionCount - question.options.length;
+    if (removed > 0) {
+      let current_emoji = "😉";
+      if (removed === 1) {
+        current_emoji = "🫩";
+      } else if (removed === 3) {
+        current_emoji = "😎";
+      }
+      result = {
+        emoji: current_emoji,
+        message: removed === 1 ? "Se quitó una respuesta incorrecta." : `Se quitaron ${removed} respuestas incorrectas.`
+      };
+    }
+  } else if (id === "card-9") {
+    if (cards.hand.length === 0) {
+      cards.lostLives += 1;
+    } else if (currentQuestionIndex + 1 < questions.length) {
+      questions[currentQuestionIndex + 1].maxPixelated = true;
+    }
+  } else if (id === "card-10") {
+    if (cards.hand.length > 0 && !protectLife()) cards.lostLives += 1;
+    generateTwelfth();
+  } else if (id === "card-11") {
+    if (isFirstCard && currentQuestionIndex >= questions.length - 1 - 4) {
+      progress.status = "true-ending";
+    } else {
+      cards.hand.push(...cards.deck.splice(0, 1));
+      cards.usedOnQuestion = null;
+    }
+  } else if (id === "card-12") {
+    questions.slice(currentQuestionIndex, currentQuestionIndex + charge).forEach((item) => {
+      item.revealAnswer = true;
+    });
+  }
+  if (getResults().lostLives >= difficultySettings[progress.difficulty].lives + cards.gainedLives) {
+    progress.status = "lost";
+  }
   if (id === "card-2") {
     if (question.selected !== null) {
-      currentQuestionIndex += 1;
-      progress.currentQuestionIndex = currentQuestionIndex;
+      advanceQuestion();
     } else {
       cards.usedOnQuestion = null;
     }
   }
   saveProgress();
   renderQuestion();
+  if (result) {
+    document.querySelector("#card-result-emoji").textContent = result.emoji;
+    document.querySelector("#card-result-message").textContent = result.message;
+    showDialog(document.querySelector("#card-result"));
+  }
 }
 
 function showDialog(dialog) {
@@ -351,6 +526,10 @@ function closeDialog(dialog) {
     dialog.removeAttribute("open");
   }
 }
+
+document.querySelector("#close-card-result").addEventListener("click", () => {
+  closeDialog(document.querySelector("#card-result"));
+});
 
 function showCardPreview(card) {
   previewTitle.textContent = card.name;
@@ -370,10 +549,13 @@ function showCardCollection(pile) {
   const cards = progress.cards;
   if (!cards) return;
   const isDeck = pile === "deck";
-  collectionTitle.textContent = isDeck ? "Todas las cartas" : "Cartas descartadas";
+  const isClone = pile === "clone";
+  collectionTitle.textContent = isClone ? "Selecciona una carta" : isDeck ? "Todas las cartas" : "Cartas descartadas";
   collectionCards.replaceChildren();
-  const displayedCards = isDeck
-    ? [...cardDefinitions].sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))
+  const displayedCards = isDeck || isClone
+    ? cardDefinitions
+      .filter((card) => !isClone || !["card-11", "card-12"].includes(card.id))
+      .slice().sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))
     : cards.discarded.map((id) => cardsById.get(id));
 
   if (!displayedCards.length) {
@@ -390,15 +572,23 @@ function showCardCollection(pile) {
     image.src = card.image;
     image.alt = "";
     button.append(image, document.createTextNode(card.name));
-    if (isDeck) {
+    if (isDeck || isClone) {
       const location = document.createElement("span");
       const inHand = cards.hand.includes(card.id);
       const discarded = cards.discarded.includes(card.id);
-      location.textContent = inHand ? "En mano" : discarded ? "Descartada" : "En el mazo";
-      button.classList.toggle("unavailable", inHand || discarded);
+      location.textContent = inHand ? "En mano" : discarded ? "Descartada" : card.generatedOnly ? "Fuera del mazo" : "En el mazo";
+      button.classList.toggle("unavailable", inHand || (!isClone && (discarded || card.generatedOnly)));
+      if (isClone) button.setAttribute("aria-disabled", String(inHand));
       button.append(location);
     }
-    button.addEventListener("click", () => showCardPreview(card));
+    button.addEventListener("click", () => {
+      if (!isClone) {
+        showCardPreview(card);
+      } else if (!cards.hand.includes(card.id)) {
+        useCard("card-7", card.id);
+        closeDialog(collectionModal);
+      }
+    });
     addCardPreviewContextMenu(button, card);
     collectionCards.append(button);
   });
@@ -423,6 +613,8 @@ function renderCards() {
   handElement.hidden = !cards || progress.status !== "playing";
   if (!cards) return;
 
+  document.querySelector("#hand-title").textContent =
+    `Tu mano: ${cards.hand.length} / ${difficultySettings[progress.difficulty].handLimit}`;
   deckCount.textContent = String(cards.deck.length);
   discardCount.textContent = String(cards.discarded.length);
   const lastDiscarded = cards.discarded[cards.discarded.length - 1];
@@ -437,31 +629,27 @@ function renderCards() {
     return;
   }
 
-  cards.hand.forEach((id) => {
+  cards.hand.forEach((id, handIndex) => {
     const card = cardsById.get(id);
     const wrapper = document.createElement("div");
     const button = document.createElement("button");
     const image = document.createElement("img");
-    const previewButton = document.createElement("button");
     wrapper.className = "hand-card-wrap";
     button.type = "button";
     button.className = "hand-card";
     const unavailable = id === "card-1" || progress.status !== "playing" ||
       questions[currentQuestionIndex].selected !== null ||
-      cards.usedOnQuestion === currentQuestionIndex;
+      cards.usedOnQuestion === currentQuestionIndex ||
+      (id === "card-12" && cards.twelfthCharges[cards.hand.slice(0, handIndex)
+        .filter((cardId) => cardId === "card-12").length] === 0);
     button.setAttribute("aria-disabled", String(unavailable));
     button.setAttribute("aria-label", id === "card-1" ? card.name : `Usar ${card.name}`);
     image.src = card.image;
     image.alt = "";
     button.append(image, document.createTextNode(card.name));
-    button.addEventListener("click", () => useCard(id));
-    previewButton.type = "button";
-    previewButton.className = "preview-button";
-    previewButton.textContent = "Ver";
-    previewButton.setAttribute("aria-label", `Ver ${card.name}`);
-    previewButton.addEventListener("click", () => showCardPreview(card));
+    button.addEventListener("click", () => useCard(id, undefined, handIndex));
     addCardPreviewContextMenu(wrapper, card);
-    wrapper.append(button, previewButton);
+    wrapper.append(button);
     handCards.append(wrapper);
   });
 }
@@ -469,7 +657,9 @@ function renderCards() {
 function renderPixelatedImage() {
   if (!questionImage.complete || !questionImage.naturalWidth || progress.status !== "playing") return;
 
-  const pixelSize = questions[currentQuestionIndex].unpixelated ? 1 : 1 + pixelSizePerQuestion * currentQuestionIndex;
+  const question = questions[currentQuestionIndex];
+  const pixelationIndex = question.maxPixelated ? questions.length - 1 : currentQuestionIndex;
+  const pixelSize = question.unpixelated ? 1 : 1 + pixelSizePerQuestion * pixelationIndex;
   const bounds = questionCanvas.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   questionCanvas.width = Math.max(1, Math.round(bounds.width / pixelSize));
@@ -492,6 +682,15 @@ function renderPixelatedImage() {
 }
 
 function renderQuestion() {
+  const cards = progress.cards;
+  if (progress.status === "playing" && cards.hand.length === 1 && cards.hand[0] === "card-9") {
+    cards.discarded.push(...cards.hand.splice(0));
+    cards.lostLives += 1;
+    if (getResults().lostLives >= difficultySettings[progress.difficulty].lives + cards.gainedLives) {
+      progress.status = "lost";
+    }
+    saveProgress();
+  }
   renderLives();
   renderCards();
   resetGameButton.hidden = false;
@@ -500,7 +699,21 @@ function renderQuestion() {
   summary.hidden = !finished;
   if (finished) {
     const results = getResults();
-    summaryTitle.textContent = progress.status === "lost" ? "Te quedaste sin vidas" : "¡Reto completado!";
+    const trueEnding = progress.status === "true-ending";
+    summaryTitle.textContent = trueEnding ? "¡True Ending: el secreto del Tío Beto!" :
+      progress.status === "lost" ? "Te quedaste sin vidas" : "¡Reto completado!";
+    endingMessage.textContent = trueEnding
+      ? "Guardaste tu carta hasta el momento indicado y descubriste el verdadero final. El Tío Beto te reconoce como su sucesor."
+      : progress.status === "lost"
+        ? "El Tío Beto no vio tu potencial y finalizó tu proceso."
+        : "El Tío Beto está feliz con tu desempeño. ¡Ahora eres parte del Staff!";
+    endingImage.hidden = trueEnding;
+    if (!trueEnding) {
+      const lost = progress.status === "lost";
+      endingImage.src = lost ? "assets/robert_sad.gif" : "assets/robert_happy.gif";
+      endingImage.alt = lost ? "Robert triste" : "Robert feliz";
+    }
+    endingChest.hidden = !trueEnding;
     summaryResults.textContent = `Respondidas: ${results.answered} de ${questions.length}. Aciertos: ${results.correct}. Errores: ${results.incorrect}.`;
     return;
   }
@@ -524,6 +737,10 @@ function renderQuestion() {
     const letter = document.createElement("span");
     button.type = "button";
     button.className = "answer";
+    if (question.revealAnswer && option === question.answer) {
+      button.classList.add("revealed-answer");
+      button.setAttribute("aria-label", `${formatAnswer(option)}: respuesta correcta`);
+    }
     button.setAttribute("aria-pressed", String(question.selected === option));
     letter.className = "answer-letter";
     letter.setAttribute("aria-hidden", "true");
@@ -532,12 +749,10 @@ function renderQuestion() {
     button.addEventListener("click", () => {
       if (question.selected !== null || progress.status !== "playing") return;
       question.selected = option;
-      if (option !== question.answer && progress.cards.hand.includes("card-1")) {
-        question.protected = true;
-        progress.cards.hand.splice(progress.cards.hand.indexOf("card-1"), 1);
-        progress.cards.discarded.push("card-1");
+      if (option !== question.answer) {
+        question.protected = protectLife();
       }
-      if (getResults().lostLives >= difficultySettings[progress.difficulty].lives) {
+      if (getResults().lostLives >= difficultySettings[progress.difficulty].lives + progress.cards.gainedLives) {
         progress.status = "lost";
       }
       saveProgress();
@@ -626,7 +841,7 @@ difficultyModal.addEventListener("cancel", (event) => {
 nextButton.addEventListener("click", () => {
   if (progress.status !== "playing" || questions[currentQuestionIndex].selected === null) return;
   if (currentQuestionIndex < questions.length - 1) {
-    currentQuestionIndex += 1;
+    advanceQuestion();
   } else {
     progress.status = "completed";
   }
@@ -645,6 +860,30 @@ resetGameButton.addEventListener("click", () => {
       !window.confirm("Se reiniciarán las preguntas, las vidas y las cartas. ¿Deseas continuar?")) return;
   prepareQuestions();
   renderQuestion();
+});
+
+endingChest.addEventListener("click", () => {
+  if (progress.status !== "true-ending") return;
+  showDialog(endingVideoModal);
+  resumeMusicAfterVideo = !music.paused;
+  music.pause();
+  endingVideoStatus.hidden = true;
+  endingVideo.currentTime = 0;
+  endingVideo.play().catch((error) => {
+    console.error("No se pudo reproducir el video:", error);
+    endingVideoStatus.textContent = "No se pudo iniciar el video. Usa los controles para reintentarlo.";
+    endingVideoStatus.hidden = false;
+  });
+});
+document.querySelector("#close-ending-video").addEventListener("click", () => closeDialog(endingVideoModal));
+endingVideoModal.addEventListener("close", () => {
+  endingVideo.pause();
+  if (resumeMusicAfterVideo) playMusic();
+  resumeMusicAfterVideo = false;
+});
+endingVideo.addEventListener("error", () => {
+  endingVideoStatus.textContent = "No se pudo cargar el video.";
+  endingVideoStatus.hidden = false;
 });
 
 function updateMusicButton() {

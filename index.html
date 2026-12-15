@@ -52,14 +52,32 @@
       </div>
       <section id="summary" aria-labelledby="summary-title" hidden>
         <h2 id="summary-title"></h2>
+        <p id="ending-message"></p>
+        <img class="ending-image" id="ending-image" alt="Imagen del final" hidden>
+        <button class="ending-chest" id="ending-chest" type="button" aria-label="Abrir cofre del verdadero final" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 240 180" role="img" aria-label="Cofre del tesoro">
+            <path d="M30 90V65a90 45 0 0 1 180 0v25" fill="#94613e" stroke="#573d2c" stroke-width="6"/>
+            <rect x="30" y="85" width="180" height="75" rx="8" fill="#ad784b" stroke="#573d2c" stroke-width="6"/>
+            <path d="M60 35v125M180 35v125M30 90h180" fill="none" stroke="#e4ba60" stroke-width="12"/>
+            <rect x="103" y="78" width="34" height="38" rx="5" fill="#f3d37e" stroke="#573d2c" stroke-width="4"/>
+            <circle cx="120" cy="94" r="5" fill="#573d2c"/>
+            <path d="M120 94v12" stroke="#573d2c" stroke-width="5"/>
+          </svg>
+          <span>Abrir cofre</span>
+        </button>
         <p id="summary-results"></p>
         <button class="next-button" id="restart-button" type="button">Jugar de nuevo</button>
       </section>
     </section>
     <section class="hand" id="hand" aria-labelledby="hand-title" hidden>
-      <h2 id="hand-title">Tu mano</h2>
-      <p class="hand-hint" id="hand-hint">Puedes usar una carta antes de responder.</p>
-      <div class="hand-cards" id="hand-cards" aria-describedby="hand-hint"></div>
+      <div class="hand-header">
+        <h2 id="hand-title"></h2>
+        <button class="control-button" id="collapse-hand" type="button" aria-controls="hand-content" aria-expanded="true">⋁</button>
+        <button class="control-button" id="expand-hand" type="button" aria-controls="hand-content" aria-expanded="false" hidden>⋀</button>
+      </div>
+      <div id="hand-content">
+        <div class="hand-cards" id="hand-cards" aria-describedby="hand-hint"></div>
+      </div>
     </section>
     <p class="footer">Hecho por «Appix Games»® <span aria-hidden="true">✦</span> Made in China</p>
   </main>
@@ -72,10 +90,18 @@
   </aside>
   </div>
 
+  <dialog class="cards-modal ending-video-modal" id="ending-video-modal" aria-labelledby="ending-video-title">
+    <div class="cards-modal-header">
+      <button class="control-button" id="close-ending-video" type="button">X</button>
+    </div>
+    <video id="ending-video" src="assets/robert_dancing.mp4" controls playsinline preload="none"></video>
+    <p id="ending-video-status" role="status" hidden></p>
+  </dialog>
+
   <dialog class="cards-modal" id="collection-modal" aria-labelledby="collection-title">
     <div class="cards-modal-header">
       <h2 id="collection-title"></h2>
-      <button class="control-button" id="close-collection" type="button">Cerrar</button>
+      <button class="control-button" id="close-collection" type="button">X</button>
     </div>
     <div class="collection-cards" id="collection-cards"></div>
   </dialog>
@@ -83,9 +109,16 @@
   <dialog class="cards-modal card-preview" id="card-preview" aria-labelledby="preview-title">
     <div class="cards-modal-header">
       <h2 id="preview-title"></h2>
-      <button class="control-button" id="close-preview" type="button">Cerrar</button>
+      <button class="control-button" id="close-preview" type="button">X</button>
     </div>
     <img id="preview-image" alt="">
+  </dialog>
+
+  <dialog class="cards-modal card-result" id="card-result" aria-labelledby="card-result-title" aria-describedby="card-result-message">
+    <span class="card-result-emoji" id="card-result-emoji" aria-hidden="true"></span>
+    <h2 id="card-result-title">Carta 8</h2>
+    <p id="card-result-message"></p>
+    <button class="control-button" id="close-card-result" type="button" autofocus>Continuar</button>
   </dialog>
 
   <dialog class="difficulty-modal" id="difficulty-modal" aria-labelledby="difficulty-title">
