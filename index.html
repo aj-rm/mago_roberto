@@ -11,9 +11,11 @@
 <body>
   <div class="game-layout">
   <aside class="card-pile deck-pile" id="deck-pile" aria-label="Mazo" hidden>
-    <img src="assets/back_1.png" alt="">
-    <span>Mazo</span>
-    <strong id="deck-count" aria-live="polite"></strong>
+    <button class="pile-button" id="deck-button" type="button" aria-haspopup="dialog">
+      <img src="assets/back_1.png" alt="">
+      <span>Mazo</span>
+      <strong id="deck-count" aria-live="polite"></strong>
+    </button>
   </aside>
   <main class="game">
     <header class="heading">
@@ -62,11 +64,29 @@
     <p class="footer">Hecho por «Appix Games»® <span aria-hidden="true">✦</span> Made in China</p>
   </main>
   <aside class="card-pile discard-pile" id="discard-pile" aria-label="Pila de descartes" hidden>
-    <img id="discard-image" src="assets/front_1.png" alt="">
-    <span>Descartes</span>
-    <strong id="discard-count" aria-live="polite"></strong>
+    <button class="pile-button" id="discard-button" type="button" aria-haspopup="dialog">
+      <img id="discard-image" src="assets/front_1.png" alt="">
+      <span>Descartes</span>
+      <strong id="discard-count" aria-live="polite"></strong>
+    </button>
   </aside>
   </div>
+
+  <dialog class="cards-modal" id="collection-modal" aria-labelledby="collection-title">
+    <div class="cards-modal-header">
+      <h2 id="collection-title"></h2>
+      <button class="control-button" id="close-collection" type="button">Cerrar</button>
+    </div>
+    <div class="collection-cards" id="collection-cards"></div>
+  </dialog>
+
+  <dialog class="cards-modal card-preview" id="card-preview" aria-labelledby="preview-title">
+    <div class="cards-modal-header">
+      <h2 id="preview-title"></h2>
+      <button class="control-button" id="close-preview" type="button">Cerrar</button>
+    </div>
+    <img id="preview-image" alt="">
+  </dialog>
 
   <dialog class="difficulty-modal" id="difficulty-modal" aria-labelledby="difficulty-title">
     <form class="difficulty-form" method="dialog">

@@ -29,6 +29,14 @@ const discardCount = document.querySelector("#discard-count");
 const discardImage = document.querySelector("#discard-image");
 const handElement = document.querySelector("#hand");
 const handCards = document.querySelector("#hand-cards");
+const deckButton = document.querySelector("#deck-button");
+const discardButton = document.querySelector("#discard-button");
+const collectionModal = document.querySelector("#collection-modal");
+const collectionTitle = document.querySelector("#collection-title");
+const collectionCards = document.querySelector("#collection-cards");
+const cardPreview = document.querySelector("#card-preview");
+const previewTitle = document.querySelector("#preview-title");
+const previewImage = document.querySelector("#preview-image");
 const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
 const resetGameButton = document.querySelector("#reset-game");
@@ -300,7 +308,7 @@ function useCard(id) {
       cards.usedOnQuestion === currentQuestionIndex || !cards.hand.includes(id)) return;
 
   if (id === "card-2") {
-    if (currentQuestionIndex < questions.length - 1 - 5) {
+    if (currentQuestionIndex < Math.ceil((questions.length - 1) / 2)) {
       question.selected = question.answer;
     } else if (!replaceCurrentQuestion()) {
       return;
@@ -328,6 +336,86 @@ function useCard(id) {
   renderQuestion();
 }
 
+function showDialog(dialog) {
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+}
+
+function closeDialog(dialog) {
+  if (typeof dialog.close === "function") {
+    dialog.close();
+  } else {
+    dialog.removeAttribute("open");
+  }
+}
+
+function showCardPreview(card) {
+  previewTitle.textContent = card.name;
+  previewImage.src = card.image;
+  previewImage.alt = card.name;
+  showDialog(cardPreview);
+}
+
+function addCardPreviewContextMenu(element, card) {
+  element.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showCardPreview(card);
+  });
+}
+
+function showCardCollection(pile) {
+  const cards = progress.cards;
+  if (!cards) return;
+  const isDeck = pile === "deck";
+  collectionTitle.textContent = isDeck ? "Todas las cartas" : "Cartas descartadas";
+  collectionCards.replaceChildren();
+  const displayedCards = isDeck
+    ? [...cardDefinitions].sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))
+    : cards.discarded.map((id) => cardsById.get(id));
+
+  if (!displayedCards.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Aún no has descartado cartas.";
+    collectionCards.append(empty);
+  }
+
+  displayedCards.forEach((card) => {
+    const button = document.createElement("button");
+    const image = document.createElement("img");
+    button.type = "button";
+    button.className = "collection-card";
+    image.src = card.image;
+    image.alt = "";
+    button.append(image, document.createTextNode(card.name));
+    if (isDeck) {
+      const location = document.createElement("span");
+      const inHand = cards.hand.includes(card.id);
+      const discarded = cards.discarded.includes(card.id);
+      location.textContent = inHand ? "En mano" : discarded ? "Descartada" : "En el mazo";
+      button.classList.toggle("unavailable", inHand || discarded);
+      button.append(location);
+    }
+    button.addEventListener("click", () => showCardPreview(card));
+    addCardPreviewContextMenu(button, card);
+    collectionCards.append(button);
+  });
+  showDialog(collectionModal);
+}
+
+deckButton.addEventListener("click", () => showCardCollection("deck"));
+discardButton.addEventListener("click", () => showCardCollection("discard"));
+discardButton.addEventListener("contextmenu", (event) => {
+  const discarded = progress.cards?.discarded;
+  if (!discarded?.length) return;
+  event.preventDefault();
+  showCardPreview(cardsById.get(discarded[discarded.length - 1]));
+});
+document.querySelector("#close-collection").addEventListener("click", () => closeDialog(collectionModal));
+document.querySelector("#close-preview").addEventListener("click", () => closeDialog(cardPreview));
+
 function renderCards() {
   const cards = progress.cards;
   deckPile.hidden = !cards;
@@ -351,19 +439,30 @@ function renderCards() {
 
   cards.hand.forEach((id) => {
     const card = cardsById.get(id);
+    const wrapper = document.createElement("div");
     const button = document.createElement("button");
     const image = document.createElement("img");
+    const previewButton = document.createElement("button");
+    wrapper.className = "hand-card-wrap";
     button.type = "button";
     button.className = "hand-card";
-    button.disabled = id === "card-1" || progress.status !== "playing" ||
+    const unavailable = id === "card-1" || progress.status !== "playing" ||
       questions[currentQuestionIndex].selected !== null ||
       cards.usedOnQuestion === currentQuestionIndex;
+    button.setAttribute("aria-disabled", String(unavailable));
     button.setAttribute("aria-label", id === "card-1" ? card.name : `Usar ${card.name}`);
     image.src = card.image;
     image.alt = "";
     button.append(image, document.createTextNode(card.name));
     button.addEventListener("click", () => useCard(id));
-    handCards.append(button);
+    previewButton.type = "button";
+    previewButton.className = "preview-button";
+    previewButton.textContent = "Ver";
+    previewButton.setAttribute("aria-label", `Ver ${card.name}`);
+    previewButton.addEventListener("click", () => showCardPreview(card));
+    addCardPreviewContextMenu(wrapper, card);
+    wrapper.append(button, previewButton);
+    handCards.append(wrapper);
   });
 }
 

@@ -15,6 +15,9 @@ El botón «Reiniciar partida» conserva la dificultad y reinicia preguntas, vid
 La partida comienza con una mano aleatoria de un mazo de 11 cartas. Se puede usar
 una carta por pregunta, antes de responder, y la mano no se repone.
 El mazo y la mano se reinician con la partida.
+Haz clic en el mazo o los descartes para consultar sus cartas. Usa clic derecho
+sobre una carta para ampliarla; también puedes usar «Ver» en la mano o pulsar
+una carta en los visores.
 
 | Dificultad | Vidas | Preguntas | Cartas en mano |
 | --- | ---: | ---: | ---: |
