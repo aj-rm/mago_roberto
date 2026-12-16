@@ -4,7 +4,7 @@
 
 **Preguntas, cartas y vidas: ¿hasta dónde llegarás?**
 
-[Jugar](index.html)
+[Jugar](https://aj-rm.github.io/mago_roberto/)
 
 </div>
 
