@@ -21,6 +21,10 @@ El mazo y la mano se reinician con la partida.
 El mazo, las preguntas y sus opciones se barajan con Fisher-Yates y
 `crypto.getRandomValues`, sin sesgo al seleccionar los índices. Recargar conserva
 el orden de la partida guardada; reiniciar genera un nuevo barajeo.
+Las preguntas mezclan Pokémon y Pixar. Los distractores pertenecen siempre a la
+misma categoría y no reutilizan respuestas correctas anteriores.
+Para abrir el juego directamente como archivo local, cada topic tiene una versión
+JavaScript registrada en `topicFiles`; `topics/pixar.js` refleja `topics/pixar.json`.
 Haz clic en el mazo o los descartes para consultar sus cartas. Usa clic derecho
 sobre una carta para ampliarla; también puedes pulsar una carta en los visores.
 

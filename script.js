@@ -1,6 +1,7 @@
 // Add topic script paths here. Questions from every configured topic are mixed together.
 const topicFiles = [
-  { name: "pokemon", file: "topics/pokemon.js" }
+  { name: "pokemon", file: "topics/pokemon.js", question: "¿Quién es ese Pokémon?" },
+  { name: "pixar", file: "topics/pixar.js", question: "¿Qué película de Pixar es?" }
 ];
 
 const storageKey = "reto-del-tio-beto";
@@ -80,18 +81,18 @@ const difficultySettings = {
 };
 const pixelSizePerQuestion = 1.5;
 const cardDefinitions = [
-  { id: "card-1", name: "Carta 1", image: "assets/front_1.png" },
-  { id: "card-2", name: "Carta 2", image: "assets/front_1.png" },
-  { id: "card-3", name: "Carta 3", image: "assets/front_1.png" },
-  { id: "card-4", name: "Carta 4", image: "assets/front_1.png" },
-  { id: "card-5", name: "Carta 5", image: "assets/front_1.png" },
-  { id: "card-6", name: "Carta 6", image: "assets/front_1.png" },
-  { id: "card-7", name: "Carta 7", image: "assets/front_1.png" },
-  { id: "card-8", name: "Carta 8", image: "assets/front_1.png" },
-  { id: "card-9", name: "Carta 9", image: "assets/front_1.png" },
-  { id: "card-10", name: "Carta 10", image: "assets/front_1.png" },
-  { id: "card-11", name: "Carta 11", image: "assets/front_1.png" },
-  { id: "card-12", name: "Carta 12", image: "assets/front_1.png", generatedOnly: true }
+  { id: "card-1", name: "", image: "assets/deck/card_1.png" },
+  { id: "card-2", name: "", image: "assets/deck/card_2.png" },
+  { id: "card-3", name: "", image: "assets/deck/card_3.png" },
+  { id: "card-4", name: "", image: "assets/deck/card_4.png" },
+  { id: "card-5", name: "", image: "assets/deck/card_5.png" },
+  { id: "card-6", name: "", image: "assets/deck/card_6.png" },
+  { id: "card-7", name: "", image: "assets/deck/card_7.png" },
+  { id: "card-8", name: "", image: "assets/deck/card_8.png" },
+  { id: "card-9", name: "", image: "assets/deck/card_9.png" },
+  { id: "card-10", name: "", image: "assets/deck/card_10.png" },
+  { id: "card-11", name: "", image: "assets/deck/card_11.png" },
+  { id: "card-12", name: "", image: "assets/deck/card_12.png", generatedOnly: true }
 ];
 const cardsById = new Map(cardDefinitions.map((card) => [card.id, card]));
 
@@ -214,20 +215,30 @@ function validCards(cards) {
         cards.usedOnQuestion <= currentQuestionIndex && cards.discarded.length > 0));
 }
 
+function getAnswerCandidates(entry, previousIds) {
+  return allEntries.filter((candidate) =>
+    candidate.topic === entry.topic && candidate.id !== entry.id && !previousIds.has(candidate.id)
+  );
+}
+
 function prepareQuestions() {
-  const distinctEntries = Array.from(new Map(allEntries.map((entry) => [entry.answer, entry])).values());
   const count = difficultySettings[progress.difficulty].questions;
-  if (distinctEntries.length < count + 3) {
-    throw new Error(`Se necesitan al menos ${count + 3} respuestas distintas para esta dificultad.`);
+  const selectedEntries = [];
+  const selectedIds = new Set();
+  for (const entry of shuffle(allEntries)) {
+    if (getAnswerCandidates(entry, selectedIds).length < 3) continue;
+    selectedEntries.push(entry);
+    selectedIds.add(entry.id);
+    if (selectedEntries.length === count) break;
   }
-  const selectedEntries = shuffle(distinctEntries).slice(0, count);
+  if (selectedEntries.length < count) {
+    throw new Error(`No hay suficientes preguntas para esta dificultad; cada categoría debe conservar tres distractores.`);
+  }
   const previousAnswers = new Set();
   questions = selectedEntries.map((entry) => {
-    const candidates = distinctEntries
-      .map((candidate) => candidate.answer)
-      .filter((answer) => answer !== entry.answer && !previousAnswers.has(answer));
+    const candidates = getAnswerCandidates(entry, previousAnswers).map((candidate) => candidate.answer);
     const options = shuffle([entry.answer, ...shuffle(candidates).slice(0, 3)]);
-    previousAnswers.add(entry.answer);
+    previousAnswers.add(entry.id);
     return { ...entry, options, selected: null };
   });
   progress.questions = questions;
@@ -246,6 +257,9 @@ function restoreQuestions() {
       const entry = entriesById.get(saved.id);
       return entry && entry.answer === saved.answer && Array.isArray(saved.options) &&
         [1, 2, 3, 4].includes(saved.options.length) &&
+        saved.options.every((answer) => allEntries.some((candidate) =>
+          candidate.topic === entry.topic && candidate.answer === answer
+        )) &&
         saved.options.includes(entry.answer) &&
         (saved.selected === null || saved.options.includes(saved.selected));
     });
@@ -256,7 +270,7 @@ function restoreQuestions() {
     }
     prepareQuestions();
   } else {
-    questions = savedQuestions.map((saved) => ({ ...saved, image: entriesById.get(saved.id).image }));
+    questions = savedQuestions.map((saved) => ({ ...saved, ...entriesById.get(saved.id) }));
     progress.questions = questions;
     currentQuestionIndex = Math.max(0, Math.min(progress.currentQuestionIndex, questions.length - 1));
     if (!validCards(progress.cards)) {
@@ -300,9 +314,12 @@ function renderLives() {
 }
 
 function replaceCurrentQuestion() {
-  const distinctEntries = Array.from(new Map(allEntries.map((entry) => [entry.answer, entry])).values());
-  const existingAnswers = new Set(questions.map((question) => question.answer));
-  const candidates = distinctEntries.filter((entry) => !existingAnswers.has(entry.answer));
+  const existingIds = new Set(questions.map((question) => question.id));
+  const previousAnswers = new Set(questions.slice(0, currentQuestionIndex).map((question) => question.id));
+  const reservedIds = new Set([...existingIds, ...previousAnswers]);
+  const candidates = allEntries.filter((entry) =>
+    !existingIds.has(entry.id) && getAnswerCandidates(entry, reservedIds).length >= 3
+  );
   if (!candidates.length) {
     notice.hidden = false;
     notice.textContent = "No hay más preguntas disponibles para sustituir esta pregunta.";
@@ -310,10 +327,7 @@ function replaceCurrentQuestion() {
   }
 
   const entry = shuffle(candidates)[0];
-  const previousAnswers = new Set(questions.slice(0, currentQuestionIndex).map((question) => question.answer));
-  const alternatives = distinctEntries
-    .map((candidate) => candidate.answer)
-    .filter((answer) => answer !== entry.answer && !previousAnswers.has(answer));
+  const alternatives = getAnswerCandidates(entry, previousAnswers).map((candidate) => candidate.answer);
   if (alternatives.length < 3) {
     notice.hidden = false;
     notice.textContent = "No hay suficientes respuestas disponibles para sustituir esta pregunta.";
@@ -327,17 +341,14 @@ function replaceCurrentQuestion() {
     selected: null,
     revealAnswer: questions[currentQuestionIndex].revealAnswer === true
   };
-  previousAnswers.add(entry.answer);
+  previousAnswers.add(entry.id);
 
   for (let index = currentQuestionIndex + 1; index < updatedQuestions.length; index += 1) {
     const question = updatedQuestions[index];
-    const options = question.options.filter((answer) =>
-      answer === question.answer || !previousAnswers.has(answer)
-    );
+    const answerCandidates = getAnswerCandidates(question, previousAnswers).map((candidate) => candidate.answer);
+    const options = question.options.filter((answer) => answer === question.answer || answerCandidates.includes(answer));
     if (options.length !== question.options.length) {
-      const available = distinctEntries
-        .map((candidate) => candidate.answer)
-        .filter((answer) => !previousAnswers.has(answer) && !options.includes(answer));
+      const available = answerCandidates.filter((answer) => !options.includes(answer));
       const missing = question.options.length - options.length;
       if (available.length < missing) {
         notice.hidden = false;
@@ -349,7 +360,7 @@ function replaceCurrentQuestion() {
         options: shuffle([...options, ...shuffle(available).slice(0, missing)])
       };
     }
-    previousAnswers.add(question.answer);
+    previousAnswers.add(question.id);
   }
 
   questions = updatedQuestions;
@@ -407,7 +418,8 @@ function useCard(id, cloneId, handIndex) {
 
   if (id === "card-2") {
     // if (currentQuestionIndex < Math.ceil((questions.length - 1) / 2)) {
-    if (currentQuestionIndex < questions.length - 1) {
+    // if (currentQuestionIndex < questions.length - 1) {
+    if (false) {
       question.selected = question.answer;
     } else if (!replaceCurrentQuestion()) {
       return;
@@ -446,16 +458,16 @@ function useCard(id, cloneId, handIndex) {
         result = { emoji: "🫠", message: "La carta 1 evitó que perdieras una vida." };
       } else {
         cards.lostLives += 1;
-        result = { emoji: "😂", message: "Perdiste una vida." };
+        result = { emoji: "🥺", message: "Perdiste una vida." };
       }
     } else if (roll < 0.10) {
       cards.gainedLives += 1;
       result = { emoji: "😍", message: "Ganaste una vida." };
-    } else if (roll < 0.20) {
+    } else if (roll < 0.25) {
       removeWrongOptions(question, 3);
-    } else if (roll < 0.40) {
+    } else if (roll < 0.65) {
       removeWrongOptions(question, 2);
-    } else if (roll >= 0.60) {
+    } else if (roll < 0.85) {
       removeWrongOptions(question, 1);
     }
     const removed = previousOptionCount - question.options.length;
@@ -719,7 +731,7 @@ function renderQuestion() {
   }
 
   const question = questions[currentQuestionIndex];
-  questionElement.textContent = "¿Quién es ese Pokémon?";
+  questionElement.textContent = question.question;
   questionCount.textContent = `${String(currentQuestionIndex + 1).padStart(2, "0")} / ${String(questions.length).padStart(2, "0")}`;
   questionCanvas.hidden = false;
   if (questionImage.getAttribute("src") !== question.image) {
@@ -964,6 +976,8 @@ async function loadTopics() {
     if (!topicData) throw new Error(`No se pudieron cargar los datos de ${topic.name}`);
     return Object.entries(topicData).map(([answer, image]) => ({
       id: `${topic.name}:${answer}`,
+      topic: topic.name,
+      question: topic.question,
       answer,
       image
     }));
