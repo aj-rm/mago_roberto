@@ -19,7 +19,7 @@
   </aside>
   <main class="game">
     <header class="heading">
-      <h1>Reto del Tío Beto<span>.</span></h1>
+      <h1>Reto del Tío Beto</h1>
       <div class="game-controls">
         <button class="control-button" id="music-toggle" type="button">Silenciar música</button>
         <button class="control-button" id="reset-game" type="button" hidden>Reiniciar partida</button>
@@ -80,6 +80,15 @@
       </div>
     </section>
     <p class="footer">Hecho por «Appix Games»® <span aria-hidden="true">✦</span> Made in China</p>
+    <form class="category-selector" id="category-form">
+      <fieldset id="category-settings" disabled>
+        <legend>Categorías</legend>
+        <p>Selecciona las categorías que quieras. Guardar reiniciará las preguntas, las vidas y las cartas.</p>
+        <div class="category-options" id="category-options"></div>
+        <button class="control-button" type="submit">Guardar categorías</button>
+      </fieldset>
+      <p id="category-status" role="status" hidden></p>
+    </form>
   </main>
   <aside class="card-pile discard-pile" id="discard-pile" aria-label="Pila de descartes" hidden>
     <button class="pile-button" id="discard-button" type="button" aria-haspopup="dialog">

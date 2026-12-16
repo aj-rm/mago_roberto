@@ -1,7 +1,11 @@
 // Add topic script paths here. Questions from every configured topic are mixed together.
 const topicFiles = [
-  { name: "pokemon", file: "topics/pokemon.js", question: "¿Quién es ese Pokémon?" },
-  { name: "pixar", file: "topics/pixar.js", question: "¿Qué película de Pixar es?" }
+  { name: "pokemon", label: "Pokémon", file: "topics/pokemon.js", question: "¿Quién es ese Pokémon?" },
+  { name: "pixar", label: "Pixar", file: "topics/pixar.js", question: "¿Qué película de Pixar es?" },
+  { name: "disney", label: "Disney", file: "topics/disney.js", question: "¿Qué película de Disney es?" },
+  { name: "anime", label: "Anime", file: "topics/anime.js", question: "¿Qué anime es?" },
+  { name: "games", label: "Videojuegos", file: "topics/games.js", question: "¿Qué videojuego es?" },
+  { name: "movies", label: "Películas", file: "topics/movies.js", question: "¿Qué película es?" }
 ];
 
 const storageKey = "reto-del-tio-beto";
@@ -61,6 +65,9 @@ const previewImage = document.querySelector("#preview-image");
 const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
 const resetGameButton = document.querySelector("#reset-game");
+const categoryForm = document.querySelector("#category-form");
+const categoryOptions = document.querySelector("#category-options");
+const categoryStatus = document.querySelector("#category-status");
 
 const musicTracks = [
   "assets/appix_lab.mp3",
@@ -111,6 +118,9 @@ function loadProgress() {
     return {
       version: 2,
       difficulty,
+      selectedTopics: Array.isArray(saved?.selectedTopics)
+        ? topicFiles.filter((topic) => saved.selectedTopics.includes(topic.name)).map((topic) => topic.name)
+        : topicFiles.map((topic) => topic.name),
       questions: saved?.version === 2 && Array.isArray(saved.questions) ? saved.questions : [],
       cards: saved?.version === 2 ? saved.cards : null,
       currentQuestionIndex: saved?.version === 2 && Number.isInteger(saved.currentQuestionIndex)
@@ -122,7 +132,10 @@ function loadProgress() {
     console.error("No se pudo leer el progreso:", error);
     notice.hidden = false;
     notice.textContent = "No se pudo leer el progreso guardado.";
-    return { version: 2, difficulty: null, questions: [], cards: null, currentQuestionIndex: 0, status: "playing" };
+    return {
+      version: 2, difficulty: null, selectedTopics: topicFiles.map((topic) => topic.name),
+      questions: [], cards: null, currentQuestionIndex: 0, status: "playing"
+    };
   }
 }
 
@@ -221,26 +234,32 @@ function getAnswerCandidates(entry, previousIds) {
   );
 }
 
-function prepareQuestions() {
+function prepareQuestions(selectedTopics = progress.selectedTopics) {
   const count = difficultySettings[progress.difficulty].questions;
-  const selectedEntries = [];
-  const selectedIds = new Set();
-  for (const entry of shuffle(allEntries)) {
-    if (getAnswerCandidates(entry, selectedIds).length < 3) continue;
-    selectedEntries.push(entry);
-    selectedIds.add(entry.id);
-    if (selectedEntries.length === count) break;
+  const categoryPools = shuffle(topicFiles.filter((topic) => selectedTopics.includes(topic.name)))
+    .map((topic) => {
+      const entries = shuffle(allEntries.filter((entry) => entry.topic === topic.name));
+      return entries.slice(0, Math.max(0, entries.length - 3));
+    });
+  const capacity = categoryPools.reduce((total, pool) => total + pool.length, 0);
+  if (!selectedTopics.length || capacity < count) {
+    throw new Error(`No hay suficientes preguntas para esta dificultad (${count}). Selecciona más categorías; se reservan tres distractores por categoría.`);
   }
-  if (selectedEntries.length < count) {
-    throw new Error(`No hay suficientes preguntas para esta dificultad; cada categoría debe conservar tres distractores.`);
+  const selectedEntries = [];
+  while (selectedEntries.length < count) {
+    for (const pool of categoryPools) {
+      if (pool.length) selectedEntries.push(pool.pop());
+      if (selectedEntries.length === count) break;
+    }
   }
   const previousAnswers = new Set();
-  questions = selectedEntries.map((entry) => {
+  questions = shuffle(selectedEntries).map((entry) => {
     const candidates = getAnswerCandidates(entry, previousAnswers).map((candidate) => candidate.answer);
     const options = shuffle([entry.answer, ...shuffle(candidates).slice(0, 3)]);
     previousAnswers.add(entry.id);
     return { ...entry, options, selected: null };
   });
+  progress.selectedTopics = [...selectedTopics];
   progress.questions = questions;
   currentQuestionIndex = 0;
   progress.currentQuestionIndex = 0;
@@ -255,7 +274,8 @@ function restoreQuestions() {
   const valid = savedQuestions.length === difficultySettings[progress.difficulty].questions &&
     savedQuestions.every((saved) => {
       const entry = entriesById.get(saved.id);
-      return entry && entry.answer === saved.answer && Array.isArray(saved.options) &&
+      return entry && progress.selectedTopics.includes(entry.topic) &&
+        entry.answer === saved.answer && Array.isArray(saved.options) &&
         [1, 2, 3, 4].includes(saved.options.length) &&
         saved.options.every((answer) => allEntries.some((candidate) =>
           candidate.topic === entry.topic && candidate.answer === answer
@@ -318,6 +338,7 @@ function replaceCurrentQuestion() {
   const previousAnswers = new Set(questions.slice(0, currentQuestionIndex).map((question) => question.id));
   const reservedIds = new Set([...existingIds, ...previousAnswers]);
   const candidates = allEntries.filter((entry) =>
+    progress.selectedTopics.includes(entry.topic) &&
     !existingIds.has(entry.id) && getAnswerCandidates(entry, reservedIds).length >= 3
   );
   if (!candidates.length) {
@@ -969,6 +990,40 @@ function loadTopicScript(file) {
   });
 }
 
+function renderCategoryOptions() {
+  categoryOptions.replaceChildren();
+  topicFiles.forEach((topic) => {
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.name = "category";
+    checkbox.value = topic.name;
+    checkbox.checked = progress.selectedTopics.includes(topic.name);
+    label.append(checkbox, document.createTextNode(topic.label));
+    categoryOptions.append(label);
+  });
+  document.querySelector("#category-settings").disabled = false;
+}
+
+categoryForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  categoryStatus.hidden = false;
+  if (progress.difficulty === null) {
+    categoryStatus.textContent = "Selecciona primero una dificultad y después guarda las categorías.";
+    openDifficultyModal();
+    return;
+  }
+  const selectedTopics = Array.from(categoryOptions.querySelectorAll("input:checked"), (input) => input.value);
+  try {
+    prepareQuestions(selectedTopics);
+  } catch (error) {
+    categoryStatus.textContent = error.message;
+    return;
+  }
+  renderQuestion();
+  categoryStatus.textContent = "Categorías guardadas. Se ha reiniciado la partida.";
+});
+
 async function loadTopics() {
   const topicResults = await Promise.all(topicFiles.map(async (topic) => {
     await loadTopicScript(topic.file);
@@ -988,6 +1043,7 @@ async function loadTopics() {
     throw new Error("Cada combinación necesita al menos 4 respuestas.");
   }
 
+  renderCategoryOptions();
   renderDifficulty();
   if (progress.difficulty === null) {
     openDifficultyModal();
