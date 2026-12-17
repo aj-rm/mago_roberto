@@ -63,6 +63,8 @@ const cardPreview = document.querySelector("#card-preview");
 const previewTitle = document.querySelector("#preview-title");
 const previewImage = document.querySelector("#preview-image");
 const musicToggle = document.querySelector("#music-toggle");
+const musicVolume = document.querySelector("#music-volume");
+const musicVolumeValue = document.querySelector("#music-volume-value");
 const musicStatus = document.querySelector("#music-status");
 const resetGameButton = document.querySelector("#reset-game");
 const categoryForm = document.querySelector("#category-form");
@@ -78,6 +80,7 @@ const musicTracks = [
 let musicIndex = Math.floor(Math.random() * musicTracks.length);
 const music = new Audio(musicTracks[musicIndex]);
 music.preload = "metadata";
+music.volume = musicVolume.valueAsNumber / 100;
 let musicStarted = false;
 let musicPlayPending = false;
 
@@ -944,6 +947,11 @@ function playMusic() {
     musicPlayPending = false;
   });
 }
+
+musicVolume.addEventListener("input", () => {
+  music.volume = musicVolume.valueAsNumber / 100;
+  musicVolumeValue.value = `${musicVolume.value}%`;
+});
 
 musicToggle.addEventListener("click", () => {
   if (!musicStarted) {

@@ -33,7 +33,7 @@ Elige una dificultad y responde las preguntas. Cada respuesta es definitiva: fal
 - Cambiar la dificultad reinicia el progreso después de pedir confirmación.
 - **Reiniciar partida** conserva la dificultad y reinicia preguntas, vidas y cartas. El mazo y la mano también vuelven a empezar.
 - La imagen se pixeliza un poco más con cada pregunta.
-- La música comienza con una canción aleatoria y recorre las cuatro en bucle. Puedes silenciarla desde el botón de música. Algunos navegadores requieren una interacción antes de reproducir audio.
+- La música comienza con una canción aleatoria y recorre las cuatro en bucle. Puedes ajustar su volumen entre 0 y 100% con el deslizador o silenciarla desde el botón de música sin perder el volumen elegido. Algunos navegadores requieren una interacción antes de reproducir audio.
 - Las preguntas se distribuyen lo más equitativamente posible entre las categorías seleccionadas. Los sobrantes se asignan al azar y, si una categoría se agota, las demás completan el total.
 - Si las categorías elegidas no alcanzan para la dificultad, se te pedirá seleccionar más sin modificar la partida actual. Cada categoría reserva tres respuestas para usarlas como distractores.
 - El mazo, las preguntas y sus opciones se mezclan con Fisher–Yates y `crypto.getRandomValues`, evitando sesgos al seleccionar índices. Recargar conserva el orden de la partida guardada; reiniciar genera una nueva mezcla.
