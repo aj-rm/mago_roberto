@@ -14,11 +14,12 @@ body {
 body:has(.hand:not([hidden])) { padding-bottom: calc(min(360px, 40dvh) + 1rem); }
 body:has(.hand.collapsed:not([hidden])) { padding-bottom: 6rem; }
 
+.floating-logo { position: absolute; top: .5rem; left: .5rem; width: clamp(5rem, 12vw, 9rem); height: auto; pointer-events: none; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 760px) minmax(0, 120px); align-items: start; gap: clamp(.75rem, 2vw, 2rem); width: min(100% - 2rem, 1080px); margin: 0 auto; }
 .game { grid-column: 2; grid-row: 1; min-width: 0; padding: 4.5rem 0 2rem; }
 .deck-pile { grid-column: 1; grid-row: 1; }
 .discard-pile { grid-column: 3; grid-row: 1; }
-.card-pile { display: grid; justify-items: center; gap: .35rem; padding-top: 15rem; color: #78877c; font-size: .75rem; font-weight: 700; text-align: center; }
+.card-pile { display: grid; justify-items: center; gap: .35rem; padding-top: 25rem; color: #78877c; font-size: .75rem; font-weight: 700; text-align: center; }
 .card-pile[hidden], .hand[hidden] { display: none; }
 .pile-button { display: grid; justify-items: center; gap: .35rem; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .pile-button:hover img { transform: translateY(-3px); }
