@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f3e9">
   <title>Reto del Tío Beto</title>
+  <link rel="icon" type="image/png" href="assets/tio_beto_logo.png">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
 <body>
+  <img class="floating-logo" src="assets/tio_beto_logo.png" alt="">
   <div class="game-layout">
   <aside class="card-pile deck-pile" id="deck-pile" aria-label="Mazo" hidden>
     <button class="pile-button" id="deck-button" type="button" aria-haspopup="dialog">
@@ -22,6 +24,11 @@
       <h1>Reto del Tío Beto</h1>
       <div class="game-controls">
         <button class="control-button" id="music-toggle" type="button">Silenciar música</button>
+        <div class="music-volume-control">
+          <label for="music-volume">Volumen</label>
+          <input id="music-volume" type="range" min="0" max="100" step="1" value="100">
+          <output id="music-volume-value" for="music-volume">100%</output>
+        </div>
         <button class="control-button" id="reset-game" type="button" hidden>Reiniciar partida</button>
       </div>
       <p class="music-status" id="music-status" role="status" hidden></p>
@@ -79,7 +86,6 @@
         <div class="hand-cards" id="hand-cards" aria-describedby="hand-hint"></div>
       </div>
     </section>
-    <p class="footer">Hecho por «Appix Games»® <span aria-hidden="true">✦</span> Made in China</p>
     <form class="category-selector" id="category-form">
       <fieldset id="category-settings" disabled>
         <legend>Categorías</legend>
@@ -89,6 +95,15 @@
       </fieldset>
       <p id="category-status" role="status" hidden></p>
     </form>
+    <footer class="footer">
+      <span class="footer-credit">Hecho por «Appix Games®» <span aria-hidden="true">✦</span> Made in China</span>
+      <div class="tmdb-attribution">
+        <p>Imágenes de películas proporcionadas por</p>
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="Visitar The Movie Database (TMDB)">
+          <img src="assets/tmdb_logo.svg" alt="The Movie Database (TMDB)">
+        </a>
+      </div>
+    </footer>
   </main>
   <aside class="card-pile discard-pile" id="discard-pile" aria-label="Pila de descartes" hidden>
     <button class="pile-button" id="discard-button" type="button" aria-haspopup="dialog">
