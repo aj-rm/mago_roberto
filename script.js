@@ -121,6 +121,7 @@ function loadProgress() {
     return {
       version: 2,
       difficulty,
+      babyMode: saved?.babyMode === true,
       selectedTopics: Array.isArray(saved?.selectedTopics)
         ? topicFiles.filter((topic) => saved.selectedTopics.includes(topic.name)).map((topic) => topic.name)
         : topicFiles.map((topic) => topic.name),
@@ -136,7 +137,7 @@ function loadProgress() {
     notice.hidden = false;
     notice.textContent = "No se pudo leer el progreso guardado.";
     return {
-      version: 2, difficulty: null, selectedTopics: topicFiles.map((topic) => topic.name),
+      version: 2, difficulty: null, babyMode: false, selectedTopics: topicFiles.map((topic) => topic.name),
       questions: [], cards: null, currentQuestionIndex: 0, status: "playing"
     };
   }
@@ -186,8 +187,12 @@ function formatAnswer(answer) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+function isCardAvailable(card) {
+  return card.id !== "card-11" || progress.difficulty === 2 || progress.babyMode;
+}
+
 function dealCards() {
-  const shuffled = shuffle(cardDefinitions.filter((card) => !card.generatedOnly).map((card) => card.id));
+  const shuffled = shuffle(cardDefinitions.filter((card) => !card.generatedOnly && isCardAvailable(card)).map((card) => card.id));
   const handLimit = difficultySettings[progress.difficulty].handLimit;
   return {
     hand: shuffled.slice(0, handLimit),
@@ -210,18 +215,24 @@ function validCards(cards) {
   const lostLives = cards.lostLives === undefined ? 0 : cards.lostLives;
   const generated = cards.generatedTwelfths === undefined ? 0 : cards.generatedTwelfths;
   const charges = cards.twelfthCharges === undefined ? [] : cards.twelfthCharges;
+  const cardElevenBaseCount = Array.isArray(cloned)
+    ? allCards.filter((id) => id === "card-11").length - cloned.filter((id) => id === "card-11").length
+    : -1;
   return Array.isArray(cloned) && cloned.every((id) => cardsById.has(id) && !cardsById.get(id).generatedOnly) &&
+    [0, 1].includes(cardElevenBaseCount) &&
     Number.isInteger(generated) && generated >= 0 &&
     Array.isArray(charges) && charges.length === cards.hand.filter((id) => id === "card-12").length &&
-    charges.every((charge) => Number.isInteger(charge) && charge >= 0 &&
+    charges.every((charge) => Number.isInteger(charge) && charge >= -1 &&
       charge <= difficultySettings[progress.difficulty].handLimit) &&
     Number.isInteger(gainedLives) && gainedLives >= 0 &&
     Number.isInteger(lostLives) && lostLives >= 0 &&
-    allCards.length === cardDefinitions.filter((card) => !card.generatedOnly).length + cloned.length + generated &&
+    allCards.length === cardDefinitions.filter((card) => !card.generatedOnly).length - 1 +
+      cardElevenBaseCount + cloned.length + generated &&
     allCards.every((id) => cardsById.has(id)) &&
     cardDefinitions.every((card) =>
       allCards.filter((id) => id === card.id).length ===
-        (card.generatedOnly ? generated : 1 + cloned.filter((id) => id === card.id).length)
+        (card.generatedOnly ? generated : (card.id === "card-11" ? cardElevenBaseCount : 1) +
+          cloned.filter((id) => id === card.id).length)
     ) &&
     new Set(cards.deck).size === cards.deck.length &&
     !cards.deck.includes("card-12") &&
@@ -229,6 +240,22 @@ function validCards(cards) {
     (cards.usedOnQuestion === null ||
       (Number.isInteger(cards.usedOnQuestion) && cards.usedOnQuestion >= 0 &&
         cards.usedOnQuestion <= currentQuestionIndex && cards.discarded.length > 0));
+}
+
+function updateCardEleven() {
+  const cards = progress.cards;
+  if (!cards) return;
+  if (isCardAvailable(cardsById.get("card-11"))) {
+    if (![...cards.hand, ...cards.deck, ...cards.discarded].includes("card-11")) {
+      cards.deck = shuffle([...cards.deck, "card-11"]);
+    }
+  } else {
+    cards.hand = cards.hand.filter((id) => id !== "card-11");
+    cards.deck = cards.deck.filter((id) => id !== "card-11");
+    cards.discarded = cards.discarded.filter((id) => id !== "card-11");
+    cards.cloned = cards.cloned.filter((id) => id !== "card-11");
+    if (!cards.discarded.length) cards.usedOnQuestion = null;
+  }
 }
 
 function getAnswerCandidates(entry, previousIds) {
@@ -309,6 +336,8 @@ function restoreQuestions() {
     if (progress.cards.lostLives === undefined) progress.cards.lostLives = 0;
     if (progress.cards.generatedTwelfths === undefined) progress.cards.generatedTwelfths = 0;
     if (progress.cards.twelfthCharges === undefined) progress.cards.twelfthCharges = [];
+    updateCardEleven();
+    saveProgress();
   }
 }
 
@@ -409,7 +438,7 @@ function protectLife() {
 
 function generateTwelfth() {
   progress.cards.hand.push("card-12");
-  progress.cards.twelfthCharges.push(0);
+  progress.cards.twelfthCharges.push(-1);
   progress.cards.generatedTwelfths += 1;
 }
 
@@ -429,7 +458,7 @@ function useCard(id, cloneId, handIndex) {
   let result = null;
   if (id === "card-1" || progress.status !== "playing" || question.selected !== null ||
       cards.usedOnQuestion === currentQuestionIndex || index < 0 || cards.hand[index] !== id ||
-      (id === "card-12" && cards.twelfthCharges[twelfthIndex] === 0)) return;
+      (id === "card-12" && cards.twelfthCharges[twelfthIndex] <= 0)) return;
 
   if (id === "card-7") {
     if (cloneId === undefined) {
@@ -590,7 +619,7 @@ function showCardCollection(pile) {
   collectionCards.replaceChildren();
   const displayedCards = isDeck || isClone
     ? cardDefinitions
-      .filter((card) => !isClone || !["card-11", "card-12"].includes(card.id))
+      .filter((card) => isCardAvailable(card) && (!isClone || !["card-11", "card-12"].includes(card.id)))
       .slice().sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))
     : cards.discarded.map((id) => cardsById.get(id));
 
@@ -642,6 +671,29 @@ discardButton.addEventListener("contextmenu", (event) => {
 document.querySelector("#close-collection").addEventListener("click", () => closeDialog(collectionModal));
 document.querySelector("#close-preview").addEventListener("click", () => closeDialog(cardPreview));
 
+let logoClicks = 0;
+const babyModeModal = document.querySelector("#baby-mode-modal");
+document.querySelector("#floating-logo").addEventListener("click", () => {
+  if (!progress.babyMode) {
+    logoClicks += 1;
+    if (logoClicks < 5) return;
+  }
+  progress.babyMode = !progress.babyMode;
+  logoClicks = 0;
+  if (questions.length) {
+    updateCardEleven();
+    renderCards();
+  }
+  saveProgress();
+  document.querySelector("#baby-mode-title").textContent =
+    progress.babyMode ? "¡Baby Mode activado!" : "Baby Mode desactivado";
+  document.querySelector("#baby-mode-message").textContent = progress.babyMode
+    ? "La carta 11 ya está disponible en cualquier dificultad."
+    : "La carta 11 vuelve a estar disponible solo en la dificultad Robert.";
+  showDialog(babyModeModal);
+});
+document.querySelector("#close-baby-mode").addEventListener("click", () => closeDialog(babyModeModal));
+
 function renderCards() {
   const cards = progress.cards;
   deckPile.hidden = !cards;
@@ -673,16 +725,26 @@ function renderCards() {
     wrapper.className = "hand-card-wrap";
     button.type = "button";
     button.className = "hand-card";
+    const charge = id === "card-12" ? cards.twelfthCharges[cards.hand.slice(0, handIndex)
+      .filter((cardId) => cardId === "card-12").length] : null;
     const unavailable = id === "card-1" || progress.status !== "playing" ||
       questions[currentQuestionIndex].selected !== null ||
       cards.usedOnQuestion === currentQuestionIndex ||
-      (id === "card-12" && cards.twelfthCharges[cards.hand.slice(0, handIndex)
-        .filter((cardId) => cardId === "card-12").length] === 0);
+      (id === "card-12" && charge <= 0);
     button.setAttribute("aria-disabled", String(unavailable));
-    button.setAttribute("aria-label", id === "card-1" ? card.name : `Usar ${card.name}`);
+    const chargeDescription = charge === -1 ? "dormida" : `carga ${charge}`;
+    button.setAttribute("aria-label", id === "card-12" ? `Carta 12, ${chargeDescription}` :
+      id === "card-1" ? card.name : `Usar ${card.name}`);
     image.src = card.image;
     image.alt = "";
     button.append(image, document.createTextNode(card.name));
+    if (id === "card-12") {
+      const chargeLabel = document.createElement("span");
+      chargeLabel.className = "card-charge";
+      chargeLabel.setAttribute("aria-hidden", "true");
+      chargeLabel.textContent = charge === -1 ? "😴" : `Carga: ${charge}`;
+      button.append(chargeLabel);
+    }
     button.addEventListener("click", () => useCard(id, undefined, handIndex));
     addCardPreviewContextMenu(wrapper, card);
     wrapper.append(button);
@@ -694,7 +756,7 @@ function renderPixelatedImage() {
   if (!questionImage.complete || !questionImage.naturalWidth || progress.status !== "playing") return;
 
   const question = questions[currentQuestionIndex];
-  const pixelationIndex = question.maxPixelated ? questions.length - 1 : currentQuestionIndex;
+  const pixelationIndex = question.maxPixelated ? (questions.length - 1) * 2 : currentQuestionIndex;
   const pixelSize = question.unpixelated ? 1 : 1 + pixelSizePerQuestion * pixelationIndex;
   const bounds = questionCanvas.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;

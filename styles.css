@@ -14,7 +14,8 @@ body {
 body:has(.hand:not([hidden])) { padding-bottom: calc(min(360px, 40dvh) + 1rem); }
 body:has(.hand.collapsed:not([hidden])) { padding-bottom: 6rem; }
 
-.floating-logo { position: absolute; top: .5rem; left: .5rem; width: clamp(5rem, 12vw, 9rem); height: auto; pointer-events: none; }
+.floating-logo { position: absolute; z-index: 1; top: .5rem; left: .5rem; width: clamp(5rem, 12vw, 9rem); padding: 0; border: 0; background: transparent; cursor: pointer; }
+.floating-logo img { display: block; width: 100%; height: auto; }
 .game-layout { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 760px) minmax(0, 120px); align-items: start; gap: clamp(.75rem, 2vw, 2rem); width: min(100% - 2rem, 1080px); margin: 0 auto; }
 .game { grid-column: 2; grid-row: 1; min-width: 0; padding: 4.5rem 0 2rem; }
 .deck-pile { grid-column: 1; grid-row: 1; }
@@ -33,6 +34,7 @@ body:has(.hand.collapsed:not([hidden])) { padding-bottom: 6rem; }
 .hand-card-wrap { display: grid; justify-items: center; gap: .35rem; }
 .hand-card { width: clamp(72px, 12vw, 110px); padding: 0; border: 0; border-radius: 8px; background: transparent; color: #78877c; font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; transition: transform .2s; }
 .hand-card img { display: block; width: 100%; margin-bottom: .35rem; border-radius: 8px; box-shadow: 0 8px 20px #233b2e24; }
+.card-charge { display: block; color: #354b3b; font-size: .8rem; }
 .hand-card:not([aria-disabled="true"]):hover { transform: translateY(-5px); }
 .hand-card[aria-disabled="true"] { opacity: .6; cursor: default; }
 .hand { scrollbar-width: none; }
@@ -135,7 +137,7 @@ h2 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.9rem); font-weight: 500; }
 @media (max-width: 700px) {
   .game-layout { grid-template-columns: 1fr 1fr; }
   .game { grid-column: 1 / -1; grid-row: 2; padding-top: 1rem; }
-  .card-pile { grid-row: 1; padding-top: 1rem; }
+  .card-pile { grid-row: 1; padding-top: calc(clamp(5rem, 12vw, 9rem) + 1rem); }
   .deck-pile { grid-column: 1; }
   .discard-pile { grid-column: 2; }
   .card-pile img { width: 65px; }
