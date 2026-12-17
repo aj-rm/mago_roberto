@@ -10,7 +10,9 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <img class="floating-logo" src="assets/tio_beto_logo.png" alt="">
+  <button class="floating-logo" id="floating-logo" type="button" aria-label="Logo del Tío Beto">
+    <img src="assets/tio_beto_logo.png" alt="">
+  </button>
   <div class="game-layout">
   <aside class="card-pile deck-pile" id="deck-pile" aria-label="Mazo" hidden>
     <button class="pile-button" id="deck-button" type="button" aria-haspopup="dialog">
@@ -143,6 +145,12 @@
     <h2 id="card-result-title">Carta 8</h2>
     <p id="card-result-message"></p>
     <button class="control-button" id="close-card-result" type="button" autofocus>Continuar</button>
+  </dialog>
+
+  <dialog class="cards-modal card-result" id="baby-mode-modal" aria-labelledby="baby-mode-title" aria-describedby="baby-mode-message">
+    <h2 id="baby-mode-title">¡Baby Mode activado!</h2>
+    <p id="baby-mode-message">La carta 11 ya está disponible en cualquier dificultad.</p>
+    <button class="control-button" id="close-baby-mode" type="button" autofocus>Continuar</button>
   </dialog>
 
   <dialog class="difficulty-modal" id="difficulty-modal" aria-labelledby="difficulty-title">

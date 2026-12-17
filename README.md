@@ -24,8 +24,9 @@ Elige una dificultad y responde las preguntas. Cada respuesta es definitiva: fal
 
 - **Elige tus categorías** al final de la página. Guardar la selección reinicia la partida y la conserva para futuras sesiones.
 - **Responde preguntas** de Pokémon, Pixar, Disney, Anime, Videojuegos y Películas. Los distractores son de la misma categoría y no repiten respuestas correctas anteriores.
-- **Explora tus cartas:** empiezas con una mano aleatoria de un mazo de 11. Puedes jugar una carta por pregunta antes de responder, excepto las que permiten jugar otra. La mano se repone mediante efectos de cartas y no supera el límite de la dificultad.
+- **Explora tus cartas:** empiezas con una mano aleatoria de un mazo de 10 cartas, o 11 en la dificultad Robert. Una sorpresa también permite desbloquear la carta adicional en cualquier dificultad y volver a desactivarla. Puedes jugar una carta por pregunta antes de responder, excepto las que permiten jugar otra. La mano se repone mediante efectos de cartas y no supera el límite de la dificultad.
 - **Consulta el mazo y los descartes** con un clic. Haz clic derecho en una carta para ampliarla, o selecciónala en los visores.
+- La carta 12 muestra su carga en la mano. Empieza dormida y comienza a cargarse después de la pregunta en que se consigue.
 - **Descubre cada final:** cada uno tiene su propio mensaje e imagen. En el *true-ending*, el cofre abre un video ampliado; la música se pausa mientras está abierto.
 
 ## 🎲 Reglas y detalles
