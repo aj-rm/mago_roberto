@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f3e9">
   <title>Reto del Tío Beto</title>
+  <link rel="icon" type="image/png" href="assets/tio_beto_logo.png">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
@@ -84,7 +85,6 @@
         <div class="hand-cards" id="hand-cards" aria-describedby="hand-hint"></div>
       </div>
     </section>
-    <p class="footer">Hecho por «Appix Games»® <span aria-hidden="true">✦</span> Made in China</p>
     <form class="category-selector" id="category-form">
       <fieldset id="category-settings" disabled>
         <legend>Categorías</legend>
@@ -94,6 +94,15 @@
       </fieldset>
       <p id="category-status" role="status" hidden></p>
     </form>
+    <footer class="footer">
+      <span class="footer-credit">Hecho por «Appix Games®» <span aria-hidden="true">✦</span> Made in China</span>
+      <div class="tmdb-attribution">
+        <p>Imágenes de películas proporcionadas por</p>
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="Visitar The Movie Database (TMDB)">
+          <img src="assets/tmdb_logo.svg" alt="The Movie Database (TMDB)">
+        </a>
+      </div>
+    </footer>
   </main>
   <aside class="card-pile discard-pile" id="discard-pile" aria-label="Pila de descartes" hidden>
     <button class="pile-button" id="discard-button" type="button" aria-haspopup="dialog">
